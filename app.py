@@ -44,7 +44,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#f0f2f5;
 </style></head><body>
 <div class="nav"><h2>📦 快递取件通知系统</h2>
 <div><a href="/">🔍 查询包裹</a><a href="/register">📝 登记包裹</a><a href="/dashboard">📊 管理面板</a></div></div>
-<div class="container">{content}</div></body></html>'''
+<div class="container">__CONTENT__</div></body></html>'''
 
 def gen_code():
     floor = random.randint(1, 5)
@@ -58,18 +58,18 @@ def index():
     <form action="/query" method="GET" class="search-box">
     <input type="text" name="phone" placeholder="输入手机号后四位，如 8829" pattern="[0-9]{4}" required>
     <button class="btn btn-primary" type="submit">查询</button></form></div>'''
-    return BASE_HTML.format(content=content)
+    return BASE_HTML.replace("__CONTENT__", content)
 
 @app.route('/query')
 def query():
     phone = request.args.get('phone', '').strip()
     if len(phone) != 4 or not phone.isdigit():
-        return BASE_HTML.format(content='<div class="card"><p class="empty">请输入4位手机号</p></div>')
+        return BASE_HTML.replace("__CONTENT__", '<div class="card"><p class="empty">请输入4位手机号</p></div>')
     all_keys = r.keys('phone:*')
     matched = [k.split(':')[1] for k in all_keys if k.split(':')[1].endswith(phone)]
     if not matched:
         content = f'<div class="card"><p class="empty">未找到尾号 {phone} 的包裹</p><a href="/" class="btn btn-primary">返回</a></div>'
-        return BASE_HTML.format(content=content)
+        return BASE_HTML.replace("__CONTENT__", content)
     full_phone = matched[0]
     codes = r.smembers(f'phone:{full_phone}')
     pkgs = [r.hgetall(f'pkg:{c}') | {'code': c} for c in codes]
@@ -88,8 +88,9 @@ def query():
         <span class="pkg-status {status_cls}">{status_text}</span>{pickup_btn}</div></div>'''
     content = f'''<div class="card"><h3>📋 尾号 {phone} 的包裹 ({len(pkgs)}件)</h3>{rows}</div>
     <a href="/" class="btn btn-primary">← 返回</a>'''
-    return BASE_HTML.format(content=content)
+    return BASE_HTML.replace("__CONTENT__", content)
 
+@app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
         phone = request.form.get('phone', '')
@@ -108,7 +109,7 @@ def register():
         <p style="color:#888">快递公司: {carrier} · 货架: {shelf} · 手机尾号: {phone[-4:]}</p>
         <a href="/register" class="btn btn-primary" style="margin-top:12px">继续登记</a>
         <a href="/dashboard" class="btn btn-primary" style="margin-top:12px">查看面板</a></div>'''
-        return BASE_HTML.format(content=content)
+        return BASE_HTML.replace("__CONTENT__", content)
     form = '''<div class="card"><h3>📝 登记新包裹</h3>
     <form method="POST">
     <div class="form-group"><label>收件人手机号</label>
@@ -120,13 +121,13 @@ def register():
     <div class="form-group"><label>货架位置</label>
     <input type="text" name="shelf" placeholder="如 C区-3层" required></div>
     <button class="btn btn-primary" type="submit">确认登记</button></form></div>'''
-    return BASE_HTML.format(content=form)
+    return BASE_HTML.replace("__CONTENT__", form)
 
 @app.route('/pickup/<code>')
 def pickup(code):
     pkg = r.hgetall(f'pkg:{code}')
     if not pkg:
-        return BASE_HTML.format(content='<div class="card"><p class="empty">包裹不存在</p></div>')
+        return BASE_HTML.replace("__CONTENT__", '<div class="card"><p class="empty">包裹不存在</p></div>')
     r.hset(f'pkg:{code}', 'status', 'picked')
     r.hset(f'pkg:{code}', 'picked_at', time.strftime('%Y-%m-%d %H:%M'))
     r.zrem('packages:pending', code)
@@ -135,7 +136,7 @@ def pickup(code):
     <p style="margin:12px 0">包裹 {code} 已标记为已取件</p>
     <p style="color:#888">{pkg.get("carrier")} · {pkg.get("shelf")}</p>
     <a href="/dashboard" class="btn btn-primary" style="margin-top:12px">查看面板</a></div>'''
-    return BASE_HTML.format(content=content)
+    return BASE_HTML.replace("__CONTENT__", content)
 
 @app.route('/dashboard')
 def dashboard():
@@ -156,7 +157,7 @@ def dashboard():
     <div class="stat-card"><div class="num">{total_count}</div><div class="label">总包裹数</div></div></div>
     <div class="card"><h3>📦 待取件包裹列表</h3>{rows or '<p class="empty">暂无待取包裹</p>'}</div>
     <a href="/register" class="btn btn-primary">登记新包裹</a>'''
-    return BASE_HTML.format(content=content)
+    return BASE_HTML.replace("__CONTENT__", content)
 
 @app.route('/health')
 def health():
